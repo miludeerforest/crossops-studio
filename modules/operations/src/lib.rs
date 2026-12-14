@@ -1,0 +1,11 @@
+pub mod ai;
+pub mod config;
+pub mod dashboard;
+pub mod hsciq;
+pub mod mcp;
+pub mod mercado;
+pub mod mlm_watch;
+pub mod model_settings;
+pub mod schedule;
+mod web;
+pub use web::router;

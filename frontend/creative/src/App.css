@@ -1,0 +1,375 @@
+#root {
+  width: 100%;
+  min-height: 100vh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  text-align: initial;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+.hamburger-btn {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 48px;
+  height: 48px;
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1001;
+  background: linear-gradient(135deg, var(--primary-color), #8b5cf6);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  padding: 12px;
+  box-shadow: 
+    0 4px 20px rgba(99, 102, 241, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hamburger-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 
+    0 6px 25px rgba(99, 102, 241, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.hamburger-btn:active {
+  transform: scale(0.95);
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+}
+
+.hamburger-line {
+  display: block;
+  width: 20px;
+  height: 2.5px;
+  background: white;
+  border-radius: 2px;
+  transition: all 0.3s ease;
+}
+
+.hamburger-line.open:nth-child(1) {
+  transform: rotate(45deg) translate(5px, 5px);
+}
+
+.hamburger-line.open:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-line.open:nth-child(3) {
+  transform: rotate(-45deg) translate(5px, -5px);
+}
+
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 999;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.mobile-overlay.visible {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .hamburger-btn {
+    display: flex;
+  }
+  
+  .mobile-overlay {
+    display: block;
+  }
+  
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 88%;
+    max-width: 340px;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1000;
+    transform: translateX(-105%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, var(--sidebar-bg) 0%, rgba(15, 16, 26, 0.98) 100%);
+  }
+  
+  [data-theme="light"] .sidebar-nav {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
+  }
+  
+  .sidebar-nav.mobile-open {
+    transform: translateX(0);
+    box-shadow: 8px 0 40px rgba(0, 0, 0, 0.5);
+  }
+  
+  .sidebar-nav.collapsed {
+    width: 88%;
+    max-width: 340px;
+    transform: translateX(-105%);
+  }
+  
+  .sidebar-nav.collapsed.mobile-open {
+    transform: translateX(0);
+  }
+  
+  .sidebar-nav.collapsed .label {
+    display: inline;
+  }
+  
+  .sidebar-toggle {
+    display: none;
+  }
+  
+  .sidebar-header {
+    padding: 24px 20px;
+    min-height: 80px;
+    background: rgba(0, 0, 0, 0.15);
+  }
+  
+  [data-theme="light"] .sidebar-header {
+    background: rgba(99, 102, 241, 0.05);
+  }
+  
+  .nav-brand {
+    gap: 14px;
+  }
+  
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.6rem;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+  }
+  
+  .brand-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  
+  .brand-user {
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+  
+  .sidebar-menu {
+    padding: 16px;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  
+  .sidebar-item {
+    padding: 16px 18px;
+    border-radius: 14px;
+    font-size: 1rem;
+    margin-bottom: 0;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+  }
+  
+  .sidebar-item:active {
+    transform: scale(0.98);
+    background: rgba(99, 102, 241, 0.15);
+  }
+  
+  .sidebar-item.active {
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+  }
+  
+  .sidebar-item .icon {
+    font-size: 1.4rem;
+    width: 32px;
+  }
+  
+  .sidebar-item .label {
+    margin-left: 14px;
+    font-weight: 500;
+  }
+  
+  .sidebar-divider {
+    margin: 16px 0;
+    opacity: 0.5;
+  }
+  
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+  }
+  
+  [data-theme="light"] .sidebar-footer {
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+  
+  .sidebar-user-profile {
+    padding: 16px;
+    margin: 0 0 16px 0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 165, 0, 0.06));
+  }
+  
+  .sidebar-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  
+  .logout-btn {
+    width: 100%;
+    padding: 16px;
+    justify-content: center;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: #f87171;
+  }
+  
+  .logout-btn:active {
+    transform: scale(0.98);
+    background: rgba(239, 68, 68, 0.2);
+  }
+  
+  .workspace-main,
+  .main-content {
+    margin-left: 0 !important;
+    padding-top: 70px;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  .sidebar-nav {
+    width: 200px;
+  }
+  
+  .sidebar-nav.collapsed {
+    width: 64px;
+  }
+  
+  .workspace-main,
+  .main-content {
+    margin-left: 200px;
+  }
+  
+  .sidebar-nav.collapsed + .workspace-main,
+  .sidebar-nav.collapsed ~ .main-content {
+    margin-left: 64px;
+  }
+}
+
+/* ==================================================================
+   Wave 4B: App Shell Remaining Styles
+   ================================================================== */
+
+/* Mobile Overlay - Display Control */
+.mobile-overlay.hidden {
+  display: none;
+}
+
+/* Theme Toggle Row */
+.theme-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Theme Toggle Button */
+.theme-toggle {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: var(--text-main);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: background 0.2s;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Theme Label Text */
+.theme-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Tab Panel - Keep-mounted visibility control */
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.tab-panel.with-height {
+  height: 100%;
+}
+
+.tab-panel.with-overflow {
+  overflow-y: auto;
+  overflow-x: hidden;
+}

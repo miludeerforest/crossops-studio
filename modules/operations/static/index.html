@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3f6fb">
+  <title>CrossOps · 经营与物流</title>
+  <link rel="stylesheet" href="./app.css">
+  <style>
+    #accountForm,#carrierCredentialsForm {display:none!important}
+    #jobArchiveList,#removedRows {max-height:16rem;overflow:auto}
+    .sidebar a.nav-item {text-decoration:none}
+    body.auth-pending #loginView,
+    body.auth-pending #appView { visibility: hidden; }
+    body.auth-pending #authLoading { display: flex; }
+  </style>
+</head>
+<body class="auth-pending">
+  <div id="authLoading" class="auth-loading" role="status" aria-live="polite">
+    <div class="auth-loading-card">
+      <div class="auth-spinner" aria-hidden="true"></div>
+      <strong>正在验证登录状态</strong>
+      <small>请稍候…</small>
+    </div>
+  </div>
+  <section id="loginView" class="login-shell hidden">
+    <div class="login-art">
+      <div class="brand-mark">航</div>
+      <div>
+        <p class="eyebrow">FIRST LEG CONTROL CENTER</p>
+        <h1>让每一票头程物流<br>都有迹可循</h1>
+        <p class="hero-copy">集中导入运单、自动匹配物流商、每日抓取最后路由与主品名，并随时导出标准表格。</p>
+      </div>
+      <div class="route-graphic" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <form id="loginForm" class="login-card">
+      <div class="mobile-brand"><span>航</span> 头程物流路由中心</div>
+      <p class="eyebrow">WELCOME BACK</p>
+      <h2>登录管理后台</h2>
+      <p class="muted">请输入后台账号和密码</p>
+      <label for="loginUsername">账号<input id="loginUsername" name="username" autocomplete="username" placeholder="请输入后台账号" required></label>
+      <label for="loginPassword">密码<input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="请输入登录密码" required></label>
+      <button class="primary wide" type="submit">进入系统 <span>→</span></button>
+      <p id="loginError" class="form-error"></p>
+    </form>
+  </section>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="logo"><span>航</span><div>头程物流<small>ROUTE CENTER</small></div></div>
+      <nav><a class="nav-item" href="/"><span>←</span> 返回 CrossOps</a>
+        <button class="nav-item active" data-page="home"><span>⌂</span> 首页</button>
+        <button class="nav-item" data-page="routes"><span>⌁</span> 路由数据</button>
+        <button class="nav-item" data-page="hs-code"><span>⌗</span> HS 编码</button>
+        <button class="nav-item" data-page="mercado"><span>✦</span> ML 标题</button>
+        <button class="nav-item" data-page="mlm-watch"><span>◉</span> MLM 盯盘</button>
+        <button id="settingsNav" class="nav-item" data-page="settings"><span>⚙</span> 系统设置</button>
+      </nav>
+      <div class="sidebar-foot"><div>自动任务已暂停<small id="nextRun">不自动抓取或登录</small></div></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menuButton" class="icon-button menu-button" aria-label="打开导航菜单" title="打开导航菜单">☰</button>
+        <div><p id="pageEyebrow" class="eyebrow">LOGISTICS BI OVERVIEW</p><h1 id="pageTitle">首页</h1></div>
+        <div class="top-actions">
+          <button id="currentUsername" class="ghost" type="button" title="用户中心 · MCP 接入">管理员</button>
+          <button id="logoutButton" class="icon-button" aria-label="退出登录" title="退出登录">↗</button>
+        </div>
+      </header>
+
+      <section class="rate-strip card" aria-label="墨西哥时间与汇率">
+        <div class="rate-clock"><span class="rate-label">墨西哥（UTC-6）</span><strong id="mexicoTime">--</strong></div>
+        <div class="rate-value"><span>1 墨西哥比索（MXN）=</span><strong id="usdRate">--</strong><small>USD</small></div>
+        <div class="rate-value"><span>1 墨西哥比索（MXN）=</span><strong id="cnyRate">--</strong><small>CNY</small></div>
+        <div class="rate-updated"><span>上次汇率快照</span><strong id="rateUpdatedAt">--</strong></div>
+      </section>
+
+      <section id="dashboardPage" class="dashboard-page">
+        <div class="dashboard-heading">
+          <div><p class="eyebrow">OPERATIONS INTELLIGENCE</p><h2>跨境物流经营总览</h2><p id="dashboardRange" class="muted">正在读取路由数据…</p><button type="button" id="refreshInsights" class="ghost" hidden>刷新汇率与 AI 洞察</button></div>
+          <div id="periodTabs" class="period-tabs" role="tablist" aria-label="统计周期">
+            <button class="period-tab active" data-period="weekly" role="tab">近 7 天</button>
+            <button class="period-tab" data-period="daily" role="tab">今天</button>
+            <button class="period-tab" data-period="fifteen" role="tab">近 15 天</button>
+            <button class="period-tab" data-period="monthly" role="tab">本月</button>
+          </div>
+        </div>
+        <div class="dashboard-kpis">
+          <article class="dashboard-kpi card"><span class="kpi-mark blue">Σ</span><div><small>周期运单</small><strong id="dashboardTotal">--</strong></div></article>
+          <article class="dashboard-kpi card"><span class="kpi-mark green">✓</span><div><small>已更新</small><strong id="dashboardUpdated">--</strong></div></article>
+          <article class="dashboard-kpi card"><span class="kpi-mark amber">◷</span><div><small>待处理</small><strong id="dashboardPending">--</strong></div></article>
+          <article class="dashboard-kpi card"><span class="kpi-mark red">!</span><div><small>更新失败</small><strong id="dashboardFailed">--</strong></div></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="chart-card card trend-card"><header><div><p class="eyebrow">ROUTE VOLUME</p><h3 title="按每票最新路由日期统计，不代表每天的抓取次数或全部历史事件">最新路由日期分布</h3></div><span id="trendRange" class="chart-meta">--</span></header><div id="trendChart" class="chart-canvas" role="group" aria-label="最新路由日期分布，每票按最新路由日期计入一次"></div></article>
+          <article class="chart-card card"><header><div><p class="eyebrow">CARRIER MIX</p><h3>物流商分布</h3></div><span class="chart-meta">运单量</span></header><div id="carrierChart" class="chart-canvas donut-layout" role="img" aria-label="物流商分布图"></div></article>
+          <article class="chart-card card"><header><div><p class="eyebrow">ROUTE STATUS</p><h3>路由状态</h3></div><span class="chart-meta">当前周期</span></header><div id="routeStatusChart" class="chart-canvas" role="img" aria-label="路由状态柱状图"></div></article>
+          <article class="chart-card card"><header><div><p class="eyebrow">TOP PRODUCTS</p><h3>主品名排行</h3></div><span class="chart-meta">Top 8</span></header><div id="productChart" class="chart-canvas product-bars" role="img" aria-label="主品名排行图"></div></article>
+        </div>
+        <article class="ai-card card"><div class="ai-icon">AI</div><div><p class="eyebrow">AI SIGNALS</p><h3>经营洞察 · 上次生成</h3><p id="aiSummary" class="ai-summary"></p><small id="aiUpdatedAt" class="chart-meta"></small></div></article>
+      </section>
+
+      <section id="routesPage" class="page-content hidden">
+
+      <section class="metrics">
+        <article><span class="metric-icon blue">⌁</span><div><small>全部运单</small><strong id="metricTotal">0</strong></div></article>
+        <article><span class="metric-icon green">✓</span><div><small>已更新</small><strong id="metricUpdated">0</strong></div></article>
+        <article><span class="metric-icon amber">◷</span><div><small>等待更新</small><strong id="metricPending">0</strong></div></article>
+        <article><span class="metric-icon red">!</span><div><small>更新失败</small><strong id="metricFailed">0</strong></div></article>
+      </section>
+
+      <section class="workbench card">
+        <div class="section-head">
+          <div><p class="eyebrow">IMPORT &amp; SYNC</p><h2>导入与更新</h2></div>
+          <div class="head-actions">
+            <input id="fileInput" type="file" accept=".xlsx" hidden>
+            <button id="fileButton" class="secondary">＋ 导入 XLSX</button>
+            <button id="pasteButton" class="secondary">⌘ 粘贴文本</button>
+            <button id="updateButton" class="primary">选中加入暂停队列</button>
+          </div>
+        </div>
+        <div id="pastePanel" class="paste-panel hidden">
+          <textarea id="pasteText" placeholder="每行一票，支持制表符、逗号或空格分隔。例如：&#10;星瀚    XHNT0000000000&#10;FC00000000"></textarea>
+          <div><button id="cancelPaste" class="ghost">取消</button><button id="submitPaste" class="primary">确认导入</button></div>
+        </div>
+        <div class="carrier-strip" id="carrierStrip"></div>
+        <details><summary id="jobArchive">原系统历史批次</summary><ol id="jobArchiveList"></ol>
+          <div id="archiveDetails" hidden>
+            <strong id="archiveCount" aria-live="polite"></strong>
+            <input id="archiveSearch" type="search" aria-label="在原批次中查找单号" placeholder="筛选运单号">
+            <select id="archiveStatus" aria-label="原批次更新状态"><option value="">全部结果</option><option value="succeeded">成功</option><option value="failed">失败</option><option value="pending">未处理</option></select>
+            <button type="button" id="archivePrev" class="ghost">上一页</button><button type="button" id="archiveNext" class="ghost">下一页</button>
+            <ul id="archiveRows" style="max-height:16rem;overflow:auto"></ul>
+          </div>
+        </details>
+        <details id="recycle"><summary>回收站</summary><div id="removedRows"></div></details>
+      </section>
+
+
+      <section id="jobPanel" class="job-panel card hidden">
+        <div><p class="eyebrow">BACKGROUND TASKS</p><h2>后台更新任务</h2></div>
+        <div id="jobList" class="job-list"></div>
+      </section>
+
+      <section class="data-card card">
+        <div class="table-toolbar">
+          <div><h2>路由数据</h2><span id="selectionText">已选 0 项</span></div>
+          <div class="table-actions">
+            <label class="search waybill-search"><span aria-hidden="true">⌕</span><input id="waybillFilter" aria-label="筛选运单号或入仓号，多个号码用空格分隔" placeholder="运单 / 入仓号，支持批量" title="输入即筛选已有数据；点击右侧按钮才会抓取，未知运单会新增"></label>
+            <button id="queryLatestButton" class="primary" title="已有运单入暂停队列；新单需确认导入">入队 / 新增运单</button>
+            <button id="exportButton" class="dark">导出当前结果</button>
+            <button id="deleteSelectedButton" class="danger" disabled>删除选中</button>
+            <button id="deleteFilteredButton" class="danger" disabled title="请先设置筛选条件">删除筛选结果</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <label>抓取状态<select id="statusFilter"><option value="all">全部状态</option><option value="pending">待更新</option><option value="queued">排队中</option><option value="running">更新中</option><option value="updated">已更新</option><option value="failed">更新失败</option></select></label>
+          <label>路由状态<select id="routeStatusFilter"><option value="all">全部路由状态</option><option value="pending">待更新</option><option value="pickup">待提柜</option><option value="departed">已起运</option><option value="to_book">待约仓</option><option value="booked">约仓</option><option value="counting">待清点</option><option value="port">到港</option><option value="warehouse">已到仓</option><option value="signed">已签收</option><option value="other">其他</option></select></label>
+          <label>物流商<select id="carrierFilter"><option value="all">全部物流商</option></select></label>
+          <div class="route-date-filter"><span id="routeDateLabel">路由日期</span><button id="routeDateButton" type="button" class="ghost" aria-labelledby="routeDateLabel routeDateText" aria-haspopup="dialog" aria-expanded="false" aria-controls="routeCalendar"><span id="routeDateText">选择日期 / 时间段</span><span aria-hidden="true">▦</span></button><input id="routeDateFrom" type="hidden"><input id="routeDateTo" type="hidden"></div>
+          <div id="routeCalendar" class="route-calendar" popover="auto" role="dialog" aria-label="路由日期范围" aria-describedby="routeCalendarHint">
+            <div class="route-calendar-header"><button id="routeCalendarPrev" type="button" class="ghost" aria-label="上个月">‹</button><select id="routeCalendarYear" aria-label="年份"></select><select id="routeCalendarMonth" aria-label="月份"></select><button id="routeCalendarNext" type="button" class="ghost" aria-label="下个月">›</button></div>
+            <p id="routeCalendarHint" role="status">选择开始日期 · 同日点两次选单日</p>
+            <div class="route-calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+            <div id="routeCalendarDays" class="route-calendar-days" role="group" aria-label="日期"></div>
+            <div class="route-calendar-footer"><button id="routeCalendarToday" type="button" class="ghost">本月</button><button id="routeCalendarClear" type="button" class="ghost">清空日期</button><button id="routeCalendarClose" type="button" class="ghost">取消</button></div>
+          </div>
+          <label class="product-search">品名 / SKU<input id="productFilter" placeholder="模糊搜索主品名或 SKU"></label>
+          <button id="clearFilters" class="ghost">清空筛选</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th><input id="selectAll" type="checkbox" aria-label="全选当前筛选结果" title="全选当前筛选结果"></th><th>物流商</th><th>入仓 / 运单号</th><th>商品图片</th><th>主品名</th><th>SKU</th><th>抓取下单时间</th><th>箱数</th><th>单箱数量</th><th>实测箱规</th><th>实重</th><th>最新路由</th><th>抓取状态</th><th>更新时间（北京时间）</th></tr></thead>
+            <tbody id="shipmentRows"></tbody>
+          </table>
+          <div id="emptyState" class="empty hidden"><div>⌁</div><h3>还没有运单数据</h3><p>请导入“物流商-运单号-路由信息.xlsx”或粘贴运单号开始。</p></div>
+        </div>
+        <div class="pagination">
+          <span id="pageSummary">共 0 条</span>
+          <label>每页<select id="pageSize"><option value="20">20 条</option><option value="50">50 条</option></select></label>
+          <button id="prevPage" class="ghost" aria-label="上一页">&lt;</button>
+          <div id="pageNumbers" class="page-numbers" aria-label="页码"></div>
+          <button id="nextPage" class="ghost" aria-label="下一页">&gt;</button>
+        </div>
+      </section>
+
+      </section>
+
+
+      <section id="hsCodePage" class="hs-code-page hidden">
+        <div class="hs-heading">
+          <div><p class="eyebrow">CUSTOMS CLASSIFICATION</p><h2>HS Code 批量查询</h2><p class="muted">批量提取属性 · 核验中国 10 位 HS 编码</p></div>
+          <span class="hs-live-badge"><i></i>AI + HSCIQ 实时接入</span>
+        </div>
+
+        <article class="hs-query-card card">
+          <div class="hs-workflow" aria-label="HS Code 批量查询流程">
+            <div class="hs-workflow-step active"><span>01</span><div><strong>批量输入</strong><small>SKU / 主品名 / 颜色</small></div></div>
+            <b>→</b>
+            <div class="hs-workflow-step"><span>02</span><div><strong>AI 属性提取</strong><small>核心关键词 / 材质中英文</small></div></div>
+            <b>→</b>
+            <div class="hs-workflow-step"><span>03</span><div><strong>HSCIQ 核验</strong><small>编码 / 监管</small></div></div>
+            <b>→</b>
+            <div class="hs-workflow-step"><span>04</span><div><strong>批量输出</strong><small>一键复制</small></div></div>
+          </div>
+          <form id="hsCodeForm" class="hs-form">
+            <div class="hs-form-header"><div><p class="eyebrow">STEP 01 · BATCH PRODUCT INPUT</p><h3>只需粘贴商品主品名</h3></div><span>最多 50 行 · 每行一个商品</span></div>
+            <div class="hs-batch-input-tip"><strong>支持两种格式</strong><span><b>SKU-主品名-颜色</b>，例如 MKD-A215-冰淇淋挖球勺-黑色；也可以只输入主品名。</span></div>
+            <label class="hs-field hs-field-wide">商品清单 <em>*</em><small>材质为 AI 预测，需按实物复核</small><textarea id="hsProductInput" required maxlength="15000" rows="5" placeholder="BGWJ023-迷你文具套装-粉色
+MKD-A171-煤气罐角阀工具扳手-黑色
+MKD-A193-音乐电子拳击训练器-蓝色
+MKD-A215-冰淇淋挖球勺-黑色"></textarea></label>
+            <div class="hs-form-footer"><p class="hs-security-note"><i>✓</i> 按账号排队 · 请勿重复提交</p><button id="hsQueryButton" class="primary" type="submit">AI 批量查询 <span>→</span></button></div>
+            <p id="hsCodeError" class="form-error" aria-live="polite"></p>
+          </form>
+        </article>
+
+        <article id="hsBatchSummaryPanel" class="hs-analysis-card card hidden">
+          <header class="hs-panel-header"><div><p class="eyebrow">STEP 02 · AI ATTRIBUTE EXTRACTION</p><h3>批量解析与合规风控</h3></div><span id="hsBatchSummaryBadge" class="hs-risk-badge">等待查询</span></header>
+          <div id="hsBatchSummary" class="hs-batch-summary"></div>
+        </article>
+
+        <article id="hsBatchResultsPanel" class="hs-batch-results-panel card hidden">
+          <header class="hs-panel-header"><div><p class="eyebrow">STEP 03 · HSCIQ VERIFICATION</p><h3>逐条编码详情核验</h3></div><span id="hsBatchResultMeta" class="hs-meta">等待查询</span></header>
+          <div id="hsBatchResults" class="hs-batch-results"></div>
+        </article>
+
+        <article id="hsDeclarationPanel" class="hs-declaration-card card hidden">
+          <header class="hs-panel-header"><div><p class="eyebrow">STEP 04 · BATCH DECLARATION OUTPUT</p><h3>规范化批量报关资料</h3></div><button id="copyHsDeclaration" class="secondary" type="button">复制全部结果</button></header>
+          <p class="hs-declaration-note">格式按 SKU 分组输出，可直接复制到表格或申报资料中；提交报关前请由实际申报人复核。</p>
+          <pre id="hsDeclarationText" class="hs-declaration-text"></pre>
+          <p class="hs-legal-note">提示：AI 只负责属性提取，HS Code 和监管信息以 HSCIQ 详情核验结果为参考，最终以真实商品和海关审核为准。</p>
+        </article>
+      </section>
+
+      <section id="mercadoPage" class="mercado-page hidden">
+        <div class="mercado-heading">
+          <div>
+            <p class="eyebrow">MERCADO LIBRE TITLE LAB</p>
+            <h2>竞品标题核对与上架工作台</h2>
+            <p class="muted">输入竞品链接或标题，提取共有高权重词，生成 60 字以内的墨西哥西语标题，并同步输出上架与报关资产。</p>
+          </div>
+          <span class="mercado-live-badge"><i></i>AI + 规则 + HSCIQ</span>
+        </div>
+
+        <article class="mercado-query-card card">
+          <div class="mercado-workflow" aria-label="Mercado Libre 标题工作流">
+            <div class="mercado-workflow-step active"><span>01</span><div><strong>输入资料</strong><small>URL / 标题 / 规格</small></div></div>
+            <b>→</b>
+            <div class="mercado-workflow-step"><span>02</span><div><strong>关键词交集</strong><small>去噪与分类</small></div></div>
+            <b>→</b>
+            <div class="mercado-workflow-step"><span>03</span><div><strong>标题重构</strong><small>55–60 字符</small></div></div>
+            <b>→</b>
+            <div class="mercado-workflow-step"><span>04</span><div><strong>资产输出</strong><small>EAN / Ficha / 报关</small></div></div>
+          </div>
+          <form id="mercadoForm" class="mercado-form">
+            <div class="mercado-form-header">
+              <div><p class="eyebrow">STEP 01 · COMPETITOR INPUT</p><h3>粘贴竞品 URL 或标题</h3></div>
+              <span>最多 30 条 · 每行一条</span>
+            </div>
+            <label class="mercado-field mercado-field-wide" for="mercadoInputs">
+              <span>竞品资料 <em>*</em><small>支持商品 URL、复制换行的长链接或标题；自动提取 URL 中的商品名称。</small></span>
+              <textarea id="mercadoInputs" required maxlength="18000" rows="5" placeholder="https://articulo.mercadolibre.com.mx/MLM-1000000001-secadora-profesional-perros-mascotas-estetica-canina-2800w-_JM
+https://articulo.mercadolibre.com.mx/MLM-1000000002-secadora-profesional-perros-mascotas-estetica-canina-2800w-_JM
+Secadoras Para Perros Mascotas Estetica Canina Coche 2800w"></textarea>
+            </label>
+            <div class="mercado-spec-grid">
+              <label class="mercado-field" for="mercadoCapacity"><span>容量 / 规格 <small>可选</small></span><input id="mercadoCapacity" maxlength="80" placeholder="例如：1.9L / 2800W"></label>
+              <label class="mercado-field" for="mercadoMaterial"><span>材质 <small>可选，中西语均可</small></span><input id="mercadoMaterial" maxlength="80" placeholder="例如：Acero Inoxidable"></label>
+              <label class="mercado-field" for="mercadoColor"><span>颜色 <small>可选</small></span><input id="mercadoColor" maxlength="40" placeholder="例如：Negro"></label>
+            </div>
+            <div class="mercado-form-footer">
+              <p class="mercado-security-note"><i aria-hidden="true">✓</i> 关键词清洗不替代商标审核</p>
+              <button id="mercadoAnalyzeButton" class="primary" type="submit">开始标题核对 <span>→</span></button>
+            </div>
+            <p id="mercadoError" class="form-error" aria-live="polite"></p>
+          </form>
+        </article>
+
+        <article id="mercadoOverviewPanel" class="mercado-panel card hidden">
+          <header class="mercado-panel-header"><div><p class="eyebrow">STEP 02 · NORMALIZATION &amp; COMPLIANCE</p><h3>输入清洗与合规风控</h3></div><span id="mercadoRiskBadge" class="mercado-risk-badge">等待分析</span></header>
+          <div class="mercado-overview-grid">
+            <div><h4>已解析输入</h4><div id="mercadoInputList" class="mercado-input-list"></div></div>
+            <div><h4>风控提示</h4><div id="mercadoCompliance" class="mercado-compliance"></div></div>
+          </div>
+        </article>
+
+        <article id="mercadoKeywordsPanel" class="mercado-panel card hidden">
+          <header class="mercado-panel-header"><div><p class="eyebrow">STEP 02 · SHARED N-GRAM INTERSECTION</p><h3>共有高权重关键词</h3></div><span id="mercadoKeywordMeta" class="mercado-meta">—</span></header>
+          <div class="mercado-table-wrap">
+            <table class="mercado-keyword-table">
+              <thead><tr><th>西语关键词</th><th>中文释义</th><th>词性</th><th>共同出现</th></tr></thead>
+              <tbody id="mercadoKeywordTable"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article id="mercadoTitlesPanel" class="mercado-panel card hidden">
+          <header class="mercado-panel-header"><div><p class="eyebrow">STEP 03 · TITLE OPTIMIZER</p><h3>推荐标题方案</h3></div><span class="mercado-meta">硬限制 ≤ 60 字符</span></header>
+          <div id="mercadoTitles" class="mercado-title-list"></div>
+        </article>
+
+        <article id="mercadoAssetsPanel" class="mercado-panel card hidden">
+          <header class="mercado-panel-header"><div><p class="eyebrow">STEP 04 · DERIVED LISTING ASSETS</p><h3>上架资产与报关资料</h3></div><button id="copyMercadoResult" class="secondary" type="button">复制全部结果</button></header>
+          <div class="mercado-asset-grid">
+            <section class="mercado-asset-card mercado-ean-card"><span class="mercado-asset-label">EAN-13 · MX PREFIX</span><strong id="mercadoEan">—</strong><small>750 前缀 · Hermes 同规则 Modulo-10 · 生成参考码</small></section>
+            <section class="mercado-asset-card"><div class="mercado-asset-card-head"><h4>Ficha Técnica</h4><span>中西对照</span></div><div id="mercadoFicha" class="mercado-ficha"></div></section>
+            <section class="mercado-asset-card mercado-description-card"><div class="mercado-asset-card-head"><h4>Descripción</h4><span>墨式西语</span></div><p id="mercadoDescriptionEs" class="mercado-description-es">—</p><details><summary>查看中文说明</summary><p id="mercadoDescriptionCn" class="mercado-description-cn">—</p></details></section>
+            <section class="mercado-asset-card mercado-customs-card"><div class="mercado-asset-card-head"><h4>报关资料</h4><span id="mercadoCustomsSource">待核验</span></div><div id="mercadoCustoms" class="mercado-customs"></div></section>
+          </div>
+          <div class="mercado-warnings-wrap"><h4>发布前检查</h4><ul id="mercadoWarnings" class="mercado-warnings"></ul></div>
+          <p class="mercado-legal-note">EAN 为生成参考码，非 GS1 注册码；标题与报关资料须人工复核。</p>
+        </article>
+      </section>
+
+      <section id="mlmWatchPage" class="mlm-watch-page hidden">
+        <div class="mlm-watch-heading">
+          <div>
+            <p class="eyebrow">MLM COMPETITOR WATCH</p>
+            <h2>美客多竞品盯盘分析</h2>
+            <p class="muted">对比 7 / 30 天销量与折后价</p>
+          </div>
+          <span class="mlm-watch-live-badge"><i></i>最多 5 路 · 后台排队</span>
+        </div>
+
+        <article class="mlm-watch-query-card card">
+          <div class="mlm-watch-workflow" aria-label="MLM 竞品盯盘分析流程">
+            <div class="mlm-watch-workflow-step active"><span>01</span><div><strong>提交截图</strong><small>上传 / 粘贴</small></div></div>
+            <b aria-hidden="true">→</b>
+            <div class="mlm-watch-workflow-step"><span>02</span><div><strong>提取指标</strong><small>销量 / 折后价</small></div></div>
+            <b aria-hidden="true">→</b>
+            <div class="mlm-watch-workflow-step"><span>03</span><div><strong>前后比对</strong><small>配对与走势</small></div></div>
+            <b aria-hidden="true">→</b>
+            <div class="mlm-watch-workflow-step"><span>04</span><div><strong>盯盘报告</strong><small>确立标杆</small></div></div>
+          </div>
+
+          <form id="mlmWatchForm" class="mlm-watch-form">
+            <div class="mlm-watch-form-header">
+              <div><p class="eyebrow">STEP 01 · SCREENSHOTS</p><h3>上传或粘贴竞品截图</h3></div>
+              <span>最多 10 张 · 每张 ≤ 8 MB</span>
+            </div>
+            <div class="mlm-watch-input-grid">
+              <div class="mlm-watch-field">
+                <span>竞品截图 <small>必填</small></span>
+                <div class="mlm-watch-upload-actions">
+                  <label class="mlm-watch-file-trigger">
+                    <input id="mlmWatchFiles" name="screenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+                    <span class="mlm-watch-file-trigger-copy"><b aria-hidden="true">↑</b><strong>选择文件</strong><small>PNG / JPG / WEBP</small></span>
+                  </label>
+                  <button id="mlmWatchPasteZone" class="mlm-watch-paste-zone" type="button" aria-describedby="mlmWatchPasteHint">
+                    <b aria-hidden="true">⌘ / Ctrl + V</b><strong>粘贴截图</strong>
+                  </button>
+                </div>
+                <small id="mlmWatchPasteHint">同商品相邻：旧版 → 新版</small>
+              </div>
+            </div>
+            <div id="mlmWatchFileList" class="mlm-watch-file-list" aria-live="polite"></div>
+            <p id="mlmWatchPasteStatus" class="mlm-watch-paste-status" aria-live="polite"></p>
+            <div class="mlm-watch-form-footer">
+              <p class="mlm-watch-security-note"><i aria-hidden="true">✓</i><span>单期不作趋势判断</span></p>
+              <button id="mlmWatchAnalyzeButton" class="primary" type="submit">提交分析 <span aria-hidden="true">→</span></button>
+            </div>
+            <p id="mlmWatchError" class="form-error" aria-live="polite"></p>
+          </form>
+        </article>
+
+        <article id="mlmWatchTasksPanel" class="mlm-watch-panel card">
+          <header class="mlm-watch-panel-header">
+            <div><p class="eyebrow">BACKGROUND TASKS</p><h3>盯盘任务列表</h3><small class="muted">结果最多保留 24 小时</small></div>
+            <span id="mlmWatchTasksMeta" class="muted">自动刷新任务状态</span>
+          </header>
+          <p class="mlm-watch-task-note">提交后无需保持页面停留。任务会在后台排队和分析；点击已完成任务即可查看指标、走势与标准化报告。</p>
+          <div id="mlmWatchTaskList" class="mlm-watch-task-list" role="list" aria-live="polite">
+            <p class="empty-state">暂无盯盘任务</p>
+          </div>
+          <div id="mlmWatchTaskDetail" class="mlm-watch-task-detail" aria-live="polite"></div>
+        </article>
+
+        <article id="mlmWatchOverviewPanel" class="mlm-watch-panel card hidden">
+          <header class="mlm-watch-panel-header">
+            <div><p class="eyebrow">STEP 02–03 · METRIC EXTRACTION &amp; COMPARISON</p><h3>指标提取与走势判定</h3></div>
+            <span id="mlmWatchTrendBadge" class="mlm-watch-trend-badge review">等待分析</span>
+          </header>
+          <div id="mlmWatchSummary" class="mlm-watch-summary" aria-live="polite"></div>
+          <div id="mlmWatchSourceIssues" class="mlm-watch-source-issues"></div>
+          <div id="mlmWatchResults" class="mlm-watch-results"></div>
+        </article>
+
+        <article id="mlmWatchReportPanel" class="mlm-watch-panel card hidden">
+          <header class="mlm-watch-panel-header">
+            <div><p class="eyebrow">STEP 04 · STANDARDIZED WATCH REPORT</p><h3>标准化盯盘报告</h3></div>
+            <button id="copyMlmWatchReport" class="secondary" type="button">复制报告</button>
+          </header>
+          <p class="mlm-watch-report-note">销量 / 价格变化 · 请核对原图</p>
+          <pre id="mlmWatchReportText" class="mlm-watch-report-text"></pre>
+          <div id="mlmWatchWarnings" class="mlm-watch-warnings-wrap"></div>
+        </article>
+      </section>
+      <section id="settingsPage" class="settings-page hidden">
+        <div class="settings-heading">
+          <div><p class="eyebrow">SYSTEM SETTINGS</p><h2>系统设置</h2><p class="muted">分项保存 · 无需重启</p></div>
+          <span class="settings-live-badge"><i></i>运行中可热更新</span>
+        </div>
+
+        <div class="settings-layout">
+          <article class="settings-card card" id="logisticsControlSettings">
+            <header><div><p class="eyebrow">LOGISTICS CONTROL</p><h3>物流更新与登录保护</h3></div><span class="settings-icon amber">⏸</span></header>
+            <p class="settings-copy">真实物流更新暂停。每家物流商独立计数，账密错误两次后停止，重启不清零。</p>
+            <a href="/#system">管理凭据与登录保护 →</a> · <a href="/#users">统一用户管理 →</a>
+          </article>
+          <article id="automationSettings" class="settings-card card">
+            <header><div><p class="eyebrow">AUTOMATION</p><h3>定时更新</h3></div><span class="settings-icon amber">◷</span></header>
+            <p class="settings-copy">仅保存北京时间计划，不会自动开始执行。</p>
+            <label class="settings-field">每日更新时间 <small>中国标准时间，多个时间用逗号分隔</small><input id="dailyTime" type="text" placeholder="10:00,18:00" required></label>
+            <div class="carrier-settings"><h4>物流商前缀匹配</h4><div id="carrierSettings"></div></div>
+            <p id="settingsError" class="form-error" aria-live="polite"></p>
+            <footer><button type="button" id="saveSettings" class="primary">保存定时设置</button></footer>
+          </article>
+
+          <form class="settings-card card" id="accountForm">
+            <header><div><p class="eyebrow">SECURITY</p><h3>账号安全</h3></div><span class="settings-icon blue">♙</span></header>
+            <p class="settings-copy">修改账号 / 密码</p>
+            <label class="settings-field">登录账号<input id="newUsername" autocomplete="username" required></label>
+            <label class="settings-field">当前密码<input id="currentPassword" type="password" autocomplete="current-password" required></label>
+            <label class="settings-field">新密码 <small>不修改可留空，至少 6 位</small><input id="newPassword" type="password" minlength="6" autocomplete="new-password"></label>
+            <p id="accountError" class="form-error" aria-live="polite"></p>
+            <footer><button type="submit" id="saveAccount" class="primary">保存账号安全</button></footer>
+          </form>
+
+          <form class="settings-card card" id="mcpTokenForm" autocomplete="off">
+            <header><div><p class="eyebrow">AGENT ACCESS</p><h3>MCP 接入 · 用户中心</h3></div><span class="settings-icon blue" aria-hidden="true">⌘</span></header>
+            <p class="settings-copy">仅管理员可领取。共享只读 Token 可访问全站缓存路由，请仅交给受信 Agent。</p>
+            <label class="settings-field" for="mcpTokenUrl">MCP 地址<input id="mcpTokenUrl" readonly placeholder="/api/v2/mcp/v1" value=""></label>
+            <label class="settings-field" for="mcpTokenPassword">确认当前登录密码<input id="mcpTokenPassword" type="password" maxlength="1024" autocomplete="current-password" required></label>
+            <label class="settings-field hidden" hidden for="mcpTokenValue">当前 Token（30 秒后隐藏）<input id="mcpTokenValue" type="password" readonly autocomplete="off" spellcheck="false"></label>
+            <p id="mcpTokenStatus" class="form-error" role="status" aria-live="polite"></p>
+            <footer><button id="mcpTokenCopy" type="submit" class="primary">验证并复制 Token</button> <button id="mcpTokenReveal" type="button" class="secondary">验证并显示</button> <button id="mcpTokenHide" type="button" class="ghost">隐藏并清除</button></footer>
+          </form>
+          <form class="settings-card card model-settings-card" id="modelSettingsForm">
+            <header><div><p class="eyebrow">AI PROVIDER</p><h3>大模型设置</h3></div><span class="settings-icon green">AI</span></header>
+            <p class="settings-copy">支持 OpenAI 兼容接口</p>
+            <label class="settings-field">模型接口 URL <small>可填写 /v1、/v1/chat/completions 或对应兼容地址</small><input id="modelUrl" type="url" autocomplete="url" required placeholder="https://example.com/v1"></label>
+            <label class="settings-field">API Key <small id="modelKeyStatus">留空表示保持当前密钥，不会回显</small><div class="credential-input-wrap"><input id="modelApiKey" type="password" autocomplete="new-password" placeholder="输入新密钥以替换"><button type="button" class="credential-visibility" data-toggle-password="modelApiKey" aria-label="显示大模型 API Key">显示</button></div></label>
+            <label class="settings-field">默认模型 <small>输入 ID 或读取列表选择</small><input id="modelName" list="modelNameOptions" autocomplete="off" required placeholder="例如：gemini-3.7-flash"><datalist id="modelNameOptions"></datalist></label>
+            <div id="modelListMeta" class="model-list-meta" aria-live="polite">尚未读取模型列表</div>
+            <p id="modelSettingsError" class="form-error" aria-live="polite"></p>
+            <footer class="model-settings-footer"><button type="button" id="loadModelList" class="secondary">读取模型列表</button><button type="submit" id="saveModelSettings" class="primary">保存大模型设置</button></footer>
+          </form>
+        </div>
+
+
+        <form class="settings-card card user-management-card" id="createUserForm">
+          <header class="credentials-header">
+            <div class="credentials-heading-copy">
+              <div class="credentials-kicker"><span class="credentials-kicker-mark">US</span><p class="eyebrow">USER MANAGEMENT</p></div>
+              <h3>用户管理</h3>
+              <p class="settings-copy">普通用户无设置权限</p>
+            </div>
+            <div class="credentials-summary"><span>账号总数</span><strong id="userCount">0</strong><small>密码只保存哈希</small></div>
+          </header>
+          <div class="user-create-grid">
+            <label class="settings-field"><span>新用户账号</span><input id="newUserUsername" name="username" maxlength="64" autocomplete="username" required placeholder="例如：operator01"></label>
+            <label class="settings-field"><span>初始密码</span><input id="newUserPassword" name="password" type="password" minlength="12" autocomplete="new-password" required placeholder="至少 12 位"></label>
+            <button type="submit" id="createUserButton" class="primary">创建普通用户</button>
+          </div>
+          <p id="userManagementError" class="form-error" aria-live="polite"></p>
+          <div class="user-list-panel">
+            <div class="user-list-heading"><div><h4>现有账号</h4><span>仅管理员可查看角色状态</span></div><button type="button" id="refreshUsers" class="ghost">刷新列表</button></div>
+            <div id="userList" class="user-list" aria-live="polite"></div>
+          </div>
+        </form>
+
+        <form class="settings-card card carrier-credentials-card" id="carrierCredentialsForm">
+          <header class="credentials-header">
+            <div class="credentials-heading-copy">
+              <div class="credentials-kicker"><span class="credentials-kicker-mark">CA</span><p class="eyebrow">CARRIER ACCESS</p></div>
+              <h3>物流商账号与密码</h3>
+              <p class="settings-copy">统一维护四个物流商的接口登录凭证。账号显示当前值，密码仅显示配置状态；保存后立即热更新正在运行的任务。</p>
+            </div>
+            <div class="credentials-summary" aria-live="polite">
+              <span>已配置凭证</span>
+              <strong id="credentialReadyCount">0/4</strong>
+              <small id="credentialPendingCount">无待保存更改</small>
+            </div>
+          </header>
+          <div class="credentials-toolbar">
+            <div><strong>接口登录凭证</strong><span>只填写需要调整的物流商，密码留空表示保持原密码。</span></div>
+            <div class="credentials-legend" aria-label="凭证状态说明"><span><i class="legend-dot ready"></i>已配置</span><span><i class="legend-dot missing"></i>待配置</span></div>
+          </div>
+          <div id="carrierCredentialsList" class="credential-list"></div>
+          <p class="settings-copy settings-inline-note"><i aria-hidden="true">✓</i>仅管理员可以修改物流商凭证；保存后立即热更新后续请求，无需重启容器。</p>
+          <p id="carrierCredentialsError" class="form-error" aria-live="polite"></p>
+          <footer class="credentials-footer"><div class="credentials-footer-copy"><strong>即时生效</strong><span>新凭证会应用到后续请求，无需重启容器。</span></div><button type="submit" id="saveCarrierCredentials" class="primary" disabled>保存并热更新凭证</button></footer>
+        </form>
+      </section>
+    </main>
+  </div>
+
+
+
+  <dialog id="routeHistoryModal" class="modal route-history-modal">
+    <div class="modal-card">
+      <header>
+        <div><p class="eyebrow">ROUTE HISTORY</p><h2>完整路由信息</h2><p id="routeHistoryMeta" class="muted"></p></div>
+        <button type="button" class="icon-button close" data-close-history aria-label="关闭">×</button>
+      </header>
+      <div id="routeHistoryState" class="route-history-state hidden" role="status" aria-live="polite"></div>
+      <ol id="routeHistoryList" class="route-history-list"></ol>
+      <footer>
+        <button id="copyRouteHistoryBtn" type="button" class="secondary">复制轨迹文本</button>
+        <button type="button" class="ghost" data-close-history>关闭</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div id="imageHoverPreview" class="image-hover-preview" aria-hidden="true">
+    <div class="hover-preview-card">
+      <img id="hoverPreviewImg" class="hover-preview-img" src="" alt="商品图片预览">
+      <div class="hover-preview-info">
+        <div id="hoverPreviewName" class="hover-preview-name"></div>
+        <div id="hoverPreviewSku" class="hover-preview-sku"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="busy" class="busy hidden" role="status" aria-live="polite"><div class="spinner"></div><strong id="busyText">处理中…</strong><small>请等待当前操作完成</small></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script src="./app.js" defer></script>
+  <script src="./mcp-token.js" defer></script>
+</body>
+</html>

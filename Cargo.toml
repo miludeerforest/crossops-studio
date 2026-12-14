@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/platform-auth", "crates/platform-ai", "crates/app-api", "crates/model-vault", "modules/operations"]
+exclude = ["modules/creative"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }

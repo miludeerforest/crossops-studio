@@ -1,0 +1,105 @@
+# Template: render ${CROSSOPS_PUBLIC_HOST} before installing into the site include directory.
+# The loopback web server only accepts Host localhost/127.0.0.1.
+location = / {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    client_max_body_size 8k;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Cache-Control "no-store" always;
+}
+location = /index.html {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    client_max_body_size 8k;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location ^~ /assets/ {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    client_max_body_size 8k;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location ^~ /api/v2/ {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    client_max_body_size 8k;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location = /api/v2/logistics/preview {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    client_max_body_size 4m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+# Workbench HTML needs its original inline styles, but no inline script or remote code.
+location = /assets/creative/index.html {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_set_header Host localhost;
+    proxy_hide_header Content-Security-Policy;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' wss://${CROSSOPS_PUBLIC_HOST} blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" always;
+    add_header Cache-Control 'no-store' always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location ^~ /api/v2/studio/ {
+    proxy_pass http://127.0.0.1:18766;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+    proxy_buffering off;
+    client_max_body_size 86m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location ^~ /api/v2/ops/ {
+    proxy_pass http://127.0.0.1:18766;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header Connection "";
+    proxy_read_timeout 300s;
+    client_max_body_size 86m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location = /assets/operations/index.html {
+    proxy_pass http://127.0.0.1:18767;
+    proxy_set_header Host localhost;
+    proxy_hide_header Content-Security-Policy;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' wss://${CROSSOPS_PUBLIC_HOST} blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" always;
+    add_header Cache-Control 'no-store' always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
+location ^~ /api/v2/mcp/ {
+    proxy_pass http://127.0.0.1:18766;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    client_max_body_size 16k;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+}
